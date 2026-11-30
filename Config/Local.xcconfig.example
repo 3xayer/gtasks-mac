@@ -1,5 +1,8 @@
-// Kopieren nach Config/Local.xcconfig und Team-ID eintragen
-// (Xcode → Settings → Accounts → Team auswählen; die 10-stellige ID steht dort / im Zertifikat).
+// Copy to Config/Local.xcconfig (git-ignored) and fill in your values.
+
+// Your 10-character Apple Team ID (Xcode → Settings → Accounts → your team).
 DEVELOPMENT_TEAM = ABCDE12345
-// Optional: eigener, eindeutiger Bundle-Präfix
-// BUNDLE_ID_PREFIX = de.deinname.gtasks
+
+// A unique reverse-DNS prefix. The app's bundle ID becomes $(BUNDLE_ID_PREFIX).GTasks –
+// use exactly that bundle ID when creating the iOS OAuth client in Google Cloud.
+BUNDLE_ID_PREFIX = com.yourname.gtasks

@@ -24,7 +24,7 @@ struct OnboardingView: View {
                     .font(.callout)
                 TextField("123456-abc.apps.googleusercontent.com", text: $auth.clientId)
                     .textFieldStyle(.roundedBorder)
-                Text("Anleitung: siehe README.md im Projektordner.")
+                Text("Anleitung: README auf github.com/3xayer/gtasks-mac")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .frame(maxWidth: 440)
