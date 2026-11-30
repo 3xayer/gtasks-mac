@@ -5,6 +5,7 @@ struct ContentView: View {
     @EnvironmentObject private var auth: GoogleAuth
     @EnvironmentObject private var sync: SyncCoordinator
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
         Group {
@@ -16,6 +17,11 @@ struct ContentView: View {
         }
         .onAppear {
             model.openMainWindow = { openWindow(id: "main") }
+            // Autostart: nur Menüleiste, kein Fenster (nicht beim allerersten Start ohne Anmeldung)
+            if AppDelegate.hideWindowOnLaunch && auth.isSignedIn {
+                AppDelegate.hideWindowOnLaunch = false
+                dismissWindow(id: "main")
+            }
         }
     }
 }

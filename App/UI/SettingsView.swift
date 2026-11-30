@@ -63,21 +63,42 @@ struct GeneralSettings: View {
     @EnvironmentObject private var sync: SyncCoordinator
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @AppStorage("showDockBadge") private var showDockBadge = true
+    @AppStorage(AppearanceSettings.showInDockKey) private var showInDock = true
+    @AppStorage(AppearanceSettings.showMenuBarIconKey) private var showMenuBarIcon = true
 
     var body: some View {
         Form {
-            Toggle("Bei der Anmeldung starten", isOn: $launchAtLogin)
-                .onChange(of: launchAtLogin) { _, v in LaunchAtLogin.set(v) }
+            Section {
+                Toggle("Bei der Anmeldung starten", isOn: $launchAtLogin)
+                    .onChange(of: launchAtLogin) { _, v in
+                        LaunchAtLogin.set(v)
+                        launchAtLogin = LaunchAtLogin.isEnabled
+                    }
+                Text("Beim Autostart öffnet sich kein Fenster – GTasks läuft dann im Hintergrund.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Darstellung") {
+                Toggle("Symbol im Dock anzeigen", isOn: $showInDock)
+                    .onChange(of: showInDock) { _, _ in AppearanceSettings.applyDockPolicy() }
+                Toggle("Symbol in der Menüleiste anzeigen", isOn: $showMenuBarIcon)
+                if !showInDock && !showMenuBarIcon {
+                    Text("GTasks läuft unsichtbar weiter. Zum Öffnen GTasks erneut starten (z. B. über Spotlight).")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+                Toggle("Anzahl fälliger Aufgaben im Dock anzeigen", isOn: $showDockBadge)
+                    .disabled(!showInDock)
+                    .onChange(of: showDockBadge) { _, _ in sync.refreshDerivedState() }
+            }
+            Section("Synchronisation") {
             Picker("Mit Google abgleichen", selection: $sync.syncInterval) {
                 Text("jede Minute").tag(TimeInterval(60))
                 Text("alle 2 Minuten").tag(TimeInterval(120))
                 Text("alle 5 Minuten").tag(TimeInterval(300))
                 Text("alle 15 Minuten").tag(TimeInterval(900))
             }
-            Toggle("Anzahl fälliger Aufgaben im Dock anzeigen", isOn: $showDockBadge)
-                .onChange(of: showDockBadge) { _, _ in sync.refreshDerivedState() }
-            Text("GTasks läuft nach dem Schließen des Fensters in der Menüleiste weiter, damit Sync und Mitteilungen funktionieren. Google bietet keine Push-Benachrichtigungen – Änderungen aus Google werden daher im gewählten Intervall abgefragt, lokale Änderungen sofort hochgeladen.")
+            Text("GTasks läuft nach dem Schließen des Fensters weiter, damit Sync, Mitteilungen und Widgets funktionieren. Google bietet keine Push-Benachrichtigungen – Änderungen aus Google werden daher im gewählten Intervall abgefragt, lokale Änderungen sofort hochgeladen.")
                 .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
     }
