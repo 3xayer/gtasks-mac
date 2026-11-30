@@ -35,6 +35,17 @@ enum WidgetMode: String, AppEnum {
     ]
 }
 
+enum WidgetSort: String, AppEnum {
+    case app, myOrder, date
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Sortierung"
+    static var caseDisplayRepresentations: [WidgetSort: DisplayRepresentation] = [
+        .app: "Wie in der App",
+        .myOrder: "Meine Reihenfolge",
+        .date: "Fälligkeitsdatum",
+    ]
+}
+
 struct SelectListIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Aufgaben anzeigen"
     static var description = IntentDescription("Wähle, welche Aufgaben das Widget zeigt.")
@@ -45,9 +56,15 @@ struct SelectListIntent: WidgetConfigurationIntent {
     @Parameter(title: "Liste")
     var list: ListEntity?
 
+    @Parameter(title: "Sortierung", default: .app)
+    var sort: WidgetSort
+
+    @Parameter(title: "Unteraufgaben zeigen", default: true)
+    var showSubtasks: Bool
+
     static var parameterSummary: some ParameterSummary {
         When(\.$mode, .equalTo, .list) {
-            Summary { \.$mode; \.$list }
+            Summary { \.$mode; \.$list; \.$sort; \.$showSubtasks }
         } otherwise: {
             Summary { \.$mode }
         }

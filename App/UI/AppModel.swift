@@ -1,22 +1,10 @@
 import AppKit
 import SwiftUI
+import WidgetKit
 
 enum SidebarItem: Hashable {
     case planned
     case list(String)
-}
-
-enum SortMode: String, CaseIterable, Identifiable {
-    case myOrder, date
-    var id: String { rawValue }
-    var title: String { self == .myOrder ? "Meine Reihenfolge" : "Datum" }
-}
-
-/// Zeilen für die Anzeige: Hauptaufgaben mit eingerückten Unteraufgaben.
-struct TaskRowItem: Identifiable, Hashable {
-    let task: TaskItem
-    let depth: Int
-    var id: String { task.id }
 }
 
 @MainActor
@@ -73,42 +61,23 @@ final class AppModel: ObservableObject {
     }
 
     func sortMode(for listId: String) -> SortMode {
-        SortMode(rawValue: UserDefaults.standard.string(forKey: "sort.\(listId)") ?? "") ?? .myOrder
+        // Einmalige Übernahme der früher in UserDefaults gespeicherten Sortierung
+        if store.meta("sort.\(listId)") == nil,
+           let old = UserDefaults.standard.string(forKey: "sort.\(listId)").flatMap(SortMode.init(rawValue:)) {
+            store.setSortMode(old, listId: listId)
+        }
+        return store.sortMode(listId: listId)
     }
 
     func setSortMode(_ mode: SortMode, for listId: String) {
-        UserDefaults.standard.set(mode.rawValue, forKey: "sort.\(listId)")
+        store.setSortMode(mode, listId: listId)
         objectWillChange.send()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// Offene Aufgaben einer Liste in Anzeige-Reihenfolge (mit Unteraufgaben).
     func openRows(listId: String) -> [TaskRowItem] {
-        let all = tasksByList[listId] ?? []
-        let open = all.filter { !$0.isCompleted }
-        let ids = Set(open.map(\.id))
-        let parents = open.filter { $0.parentId == nil || !ids.contains($0.parentId!) }
-        let sortedParents: [TaskItem]
-        switch sortMode(for: listId) {
-        case .myOrder:
-            sortedParents = parents.sorted { $0.sortKey < $1.sortKey }
-        case .date:
-            sortedParents = parents.sorted { a, b in
-                switch (a.dueDate, b.dueDate) {
-                case let (x?, y?): return x == y ? (a.dueMinutes ?? 0) < (b.dueMinutes ?? 0) : x < y
-                case (nil, _?): return false
-                case (_?, nil): return true
-                default: return a.sortKey < b.sortKey
-                }
-            }
-        }
-        var rows: [TaskRowItem] = []
-        for p in sortedParents {
-            rows.append(TaskRowItem(task: p, depth: 0))
-            for c in open.filter({ $0.parentId == p.id }).sorted(by: { $0.sortKey < $1.sortKey }) {
-                rows.append(TaskRowItem(task: c, depth: 1))
-            }
-        }
-        return rows
+        TaskOrdering.openRows(tasksByList[listId] ?? [], mode: sortMode(for: listId))
     }
 
     func completedTasks(listId: String) -> [TaskItem] {
@@ -174,19 +143,5 @@ final class AppModel: ObservableObject {
             showMainWindow()
         case nil: break
         }
-    }
-}
-
-extension DayDate {
-    /// Kurzform für Chips: „Heute“, „Morgen“, „Gestern“, „Mo., 3. Dez.“
-    var relativeLabel: String {
-        let today = DayDate.today
-        if self == today { return "Heute" }
-        if self == today.adding(days: 1) { return "Morgen" }
-        if self == today.adding(days: -1) { return "Gestern" }
-        let fmt = DateFormatter()
-        fmt.locale = Locale(identifier: "de_DE")
-        fmt.setLocalizedDateFormatFromTemplate(year == today.year ? "EEEdMMM" : "EEEdMMMyyyy")
-        return fmt.string(from: date())
     }
 }
