@@ -1,0 +1,6 @@
+// Gemeinsame Build-Einstellungen. Persönliche Werte (Team-ID) gehören in Config/Local.xcconfig.
+BUNDLE_ID_PREFIX = de.gtasks.local
+DEVELOPMENT_TEAM =
+APP_GROUP_ID = $(DEVELOPMENT_TEAM).$(BUNDLE_ID_PREFIX).shared
+
+#include? "Local.xcconfig"

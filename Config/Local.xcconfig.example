@@ -1,0 +1,5 @@
+// Kopieren nach Config/Local.xcconfig und Team-ID eintragen
+// (Xcode → Settings → Accounts → Team auswählen; die 10-stellige ID steht dort / im Zertifikat).
+DEVELOPMENT_TEAM = ABCDE12345
+// Optional: eigener, eindeutiger Bundle-Präfix
+// BUNDLE_ID_PREFIX = de.deinname.gtasks
