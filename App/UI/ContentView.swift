@@ -61,6 +61,12 @@ struct MainView: View {
             ToolbarItem(placement: .primaryAction) {
                 SyncStatusButton()
             }
+            ToolbarItem(placement: .primaryAction) {
+                SettingsLink {
+                    Label("Einstellungen", systemImage: "gearshape")
+                }
+                .help("Einstellungen (⌘,)")
+            }
         }
         .sheet(isPresented: $showNewList) { NewListSheet() }
         .onReceive(NotificationCenter.default.publisher(for: .showNewListSheet)) { _ in showNewList = true }

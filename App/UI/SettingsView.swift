@@ -63,7 +63,7 @@ struct GeneralSettings: View {
     @EnvironmentObject private var sync: SyncCoordinator
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @AppStorage("showDockBadge") private var showDockBadge = true
-    @AppStorage(AppearanceSettings.showInDockKey) private var showInDock = true
+    @AppStorage(AppearanceSettings.keepInDockKey) private var keepInDock = false
     @AppStorage(AppearanceSettings.showMenuBarIconKey) private var showMenuBarIcon = true
 
     var body: some View {
@@ -78,15 +78,16 @@ struct GeneralSettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Darstellung") {
-                Toggle("Symbol im Dock anzeigen", isOn: $showInDock)
-                    .onChange(of: showInDock) { _, _ in AppearanceSettings.applyDockPolicy() }
                 Toggle("Symbol in der Menüleiste anzeigen", isOn: $showMenuBarIcon)
-                if !showInDock && !showMenuBarIcon {
-                    Text("GTasks läuft unsichtbar weiter. Zum Öffnen GTasks erneut starten (z. B. über Spotlight).")
-                        .font(.caption).foregroundStyle(.orange)
-                }
+                    .onChange(of: showMenuBarIcon) { _, _ in AppearanceSettings.applyDockPolicy() }
+                Toggle("Im Dock behalten, wenn das Fenster geschlossen ist", isOn: $keepInDock)
+                    .disabled(!showMenuBarIcon)
+                    .onChange(of: keepInDock) { _, _ in AppearanceSettings.applyDockPolicy() }
+                Text(showMenuBarIcon
+                     ? "Solange das Fenster offen oder minimiert ist, steht GTasks im Dock. Nach dem Schließen läuft es in der Menüleiste weiter."
+                     : "Ohne Menüleisten-Symbol bleibt GTasks immer im Dock, damit es sich wieder öffnen lässt.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Toggle("Anzahl fälliger Aufgaben im Dock anzeigen", isOn: $showDockBadge)
-                    .disabled(!showInDock)
                     .onChange(of: showDockBadge) { _, _ in sync.refreshDerivedState() }
             }
             Section("Synchronisation") {

@@ -15,10 +15,13 @@ osascript -e 'quit app "GTasks"' 2>/dev/null || true
 sleep 1
 rm -rf /Applications/GTasks.app
 ditto "$APP" /Applications/GTasks.app
-# Alte Debug-Builds abmelden, damit das Widget nicht doppelt in der Galerie erscheint
+# Build-Kopien abmelden und löschen: sonst schlägt Spotlight GTasks mehrfach vor, das Widget erscheint
+# doppelt, und eine zweite Kopie startet als eigener Prozess neben der installierten App
 LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-for old in build/Build/Products/Debug/GTasks.app; do
-  [ -d "$old" ] && "$LSREG" -u "$old" >/dev/null 2>&1 || true
+for old in build/Build/Products/*/GTasks.app build/Build/Products/*/GTasksWidget.appex; do
+  [ -d "$old" ] || continue
+  "$LSREG" -u "$old" >/dev/null 2>&1 || true
+  rm -rf "$old"
 done
 "$LSREG" -f /Applications/GTasks.app
 open /Applications/GTasks.app

@@ -61,12 +61,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static var hideWindowOnLaunch = false
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        AppearanceSettings.applyDockPolicy()
+        // Das Hauptfenster öffnet gleich – bis dahin wie gewohnt mit Dock-Symbol starten
+        AppearanceSettings.applyDockPolicy(assumeWindowOpen: true)
         Self.hideWindowOnLaunch = Self.launchedAsLoginItem()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if Self.launchedAsLoginItem() { Self.hideWindowOnLaunch = true }
+        observeWindowsForDockPolicy()
         Task { @MainActor in
             NotificationScheduler.shared.setUp()
             SyncCoordinator.shared.start()
@@ -79,6 +81,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// App läuft nach dem Schließen des Fensters in der Menüleiste weiter (Sync + Mitteilungen).
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// Dock-Symbol ein-/ausblenden, sobald ein Fenster geöffnet oder geschlossen wird.
+    private func observeWindowsForDockPolicy() {
+        let center = NotificationCenter.default
+        center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { _ in
+            AppearanceSettings.applyDockPolicy()
+        }
+        center.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { _ in
+            // Bei willClose ist das Fenster noch sichtbar – erst danach neu bewerten
+            DispatchQueue.main.async { AppearanceSettings.applyDockPolicy() }
+        }
+        // Falls beim Start gar kein Fenster aufgeht (z. B. Autostart), Dock-Symbol wieder entfernen
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { AppearanceSettings.applyDockPolicy() }
+    }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { Task { @MainActor in AppModel.shared.showMainWindow() } }
@@ -98,20 +114,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 enum AppearanceSettings {
-    static let showInDockKey = "showInDock"
+    static let keepInDockKey = "keepInDockWhenClosed"
     static let showMenuBarIconKey = "showMenuBarIcon"
 
-    static var showInDock: Bool { UserDefaults.standard.object(forKey: showInDockKey) as? Bool ?? true }
+    static var keepInDock: Bool { UserDefaults.standard.bool(forKey: keepInDockKey) }
+    static var showMenuBarIcon: Bool { UserDefaults.standard.object(forKey: showMenuBarIconKey) as? Bool ?? true }
 
-    /// Ohne Dock-Symbol läuft GTasks als reine Menüleisten-App weiter (Sync, Mitteilungen, Widgets).
-    static func applyDockPolicy() {
-        let policy: NSApplication.ActivationPolicy = showInDock ? .regular : .accessory
+    /// Offene „echte“ Fenster (Hauptfenster, Einstellungen), auch minimierte – nicht das Menüleisten-Panel.
+    static var hasOpenWindow: Bool {
+        // Minimierte Fenster einzeln prüfen: AppKit meldet für sie canBecomeMain == false
+        NSApp.windows.contains { $0.isMiniaturized || ($0.isVisible && $0.canBecomeMain) }
+    }
+
+    /// Solange ein Fenster offen oder minimiert ist, steht GTasks im Dock. Nach dem Schließen läuft es
+    /// als reine Menüleisten-App weiter (Sync, Mitteilungen, Widgets) – außer der Nutzer will es im Dock
+    /// behalten oder das Menüleisten-Symbol ist aus (sonst gäbe es keinen Weg zurück ins Fenster).
+    static func applyDockPolicy(assumeWindowOpen: Bool = false) {
+        let wantsDock = assumeWindowOpen || hasOpenWindow || keepInDock || !showMenuBarIcon
+        let policy: NSApplication.ActivationPolicy = wantsDock ? .regular : .accessory
         guard NSApp.activationPolicy() != policy else { return }
         NSApp.setActivationPolicy(policy)
         // Beim Umschalten verliert die App den Fokus – offene Fenster wieder nach vorn holen
+        let visible = NSApp.windows.filter { $0.isVisible && $0.canBecomeMain }
+        guard !visible.isEmpty else { return }
         DispatchQueue.main.async {
             NSApp.activate()
-            NSApp.windows.filter(\.isVisible).forEach { $0.orderFrontRegardless() }
+            visible.forEach { $0.orderFrontRegardless() }
         }
     }
 }

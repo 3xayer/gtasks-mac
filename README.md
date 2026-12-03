@@ -31,7 +31,7 @@ Google Tasks API  ⇄  GTasks Mac (local SQLite, shared App Group)  ⇄  Apple R
 - **Apple Reminders sync (optional):** each Google list is mirrored to a Reminders list of the same name. Title, notes, due date, due time and completion sync in both directions, as do creating, deleting and moving tasks and renaming lists. Dated reminders also show up in Calendar.app and, via iCloud, on iPhone and iPad.
 - **Notifications:** sent at the due time. Tasks without a time notify at 09:00 by default (configurable). Actions are *Complete*, *Snooze 1 h* and *Tomorrow*, and clicking a notification opens the task.
 - **Widgets:** small, medium and large. Show a single list or "Today & overdue" across all lists, and check tasks off right in the widget.
-- **Menu bar:** quick add, today's and overdue tasks, and sync status. The app keeps running when you close its window. The Dock icon and the menu bar icon can each be hidden, and launch at login starts GTasks without a window.
+- **Menu bar:** quick add, today's and overdue tasks, and sync status. The app keeps running when you close its window: it stays in the Dock while a window is open or minimized and moves to the menu bar once you close it. The menu bar icon can be hidden, and launch at login starts GTasks without a window.
 - **Extras:** a Dock badge with the number of due tasks, launch at login, and `gtasks://task/<id>` deep links, which also work from inside Reminders.
 
 **Requirements:** macOS 15 or later, Xcode 16 or later, and an Apple ID (a free Personal Team is enough).
@@ -97,7 +97,7 @@ To install a Release build into `/Applications` (recommended for daily use and f
 ./scripts/install.sh
 ```
 
-In **Settings → General** you can turn on launch at login, which starts GTasks without a window. You can also hide the Dock icon and/or the menu bar icon. GTasks keeps syncing, sending notifications and updating widgets in the background either way.
+In **Settings → General** you can turn on launch at login, which starts GTasks without a window. You can also keep the Dock icon after closing the window, or hide the menu bar icon (GTasks then always stays in the Dock). GTasks keeps syncing, sending notifications and updating widgets in the background either way.
 
 Run the tests from the command line:
 
